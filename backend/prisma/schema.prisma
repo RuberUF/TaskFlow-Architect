@@ -1,0 +1,89 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/infrastructure/database/generated"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+
+  @@map("task_status")
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+
+  @@map("task_priority")
+}
+
+enum OutboxEventType {
+  TASK_CREATED
+  TASK_COMPLETED
+
+  @@map("outbox_event_type")
+}
+
+enum OutboxEventStatus {
+  PENDING
+  PROCESSED
+  FAILED
+
+  @@map("outbox_event_status")
+}
+
+model User {
+  id           String        @id @db.Uuid
+  name         String        @db.VarChar(100)
+  email        String        @unique @db.VarChar(254)
+  passwordHash String        @map("password_hash") @db.VarChar(255)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  tasks        Task[]
+  outboxEvents OutboxEvent[]
+
+  @@map("users")
+}
+
+model Task {
+  id          String       @id @db.Uuid
+  title       String       @db.VarChar(150)
+  description String       @default("") @db.VarChar(2000)
+  status      TaskStatus   @default(PENDING)
+  priority    TaskPriority @default(MEDIUM)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @default(now()) @map("updated_at") @db.Timestamptz(3)
+  completedAt DateTime?    @map("completed_at") @db.Timestamptz(3)
+  userId      String       @map("user_id") @db.Uuid
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, status, createdAt(sort: Desc)])
+  @@map("tasks")
+}
+
+/// taskId no es clave foránea: un evento pendiente debe sobrevivir al borrado de su tarea.
+model OutboxEvent {
+  id          String            @id @db.Uuid
+  type        OutboxEventType
+  taskId      String            @map("task_id") @db.Uuid
+  userId      String            @map("user_id") @db.Uuid
+  payload     Json
+  status      OutboxEventStatus @default(PENDING)
+  attempts    Int               @default(0)
+  lastError   String?           @map("last_error") @db.VarChar(500)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  availableAt DateTime          @default(now()) @map("available_at") @db.Timestamptz(3)
+  processedAt DateTime?         @map("processed_at") @db.Timestamptz(3)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, availableAt])
+  @@index([userId, status])
+  @@map("outbox_events")
+}

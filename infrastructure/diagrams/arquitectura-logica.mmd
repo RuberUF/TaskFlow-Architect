@@ -1,0 +1,70 @@
+%%{init: {"flowchart": {"wrappingWidth": 360}}}%%
+flowchart TB
+  SPA["Frontend<br/>React SPA · ApiClient"]
+
+  subgraph API["API principal · Node.js / Express"]
+    subgraph PRES["Presentación"]
+      MW["Middlewares<br/>CORS · límite de intentos · authenticate (JWT)"]
+      AC["AuthController"]
+      TC["TaskController"]
+      RC["ReportController"]
+    end
+    subgraph APP["Aplicación: casos de uso"]
+      UA["RegisterUser · LoginUser<br/>GetCurrentUser"]
+      UE["CreateTask<br/>ChangeTaskStatus"]
+      UT["GetTask · ListTasks<br/>UpdateTask · DeleteTask"]
+      UO["RecoverPendingEvents"]
+      UR["GetTaskReport"]
+    end
+    subgraph INF["Infraestructura"]
+      RU["PrismaUserRepository<br/>Bcrypt · JwtTokenService"]
+      UW["PrismaUnitOfWork<br/>tarea + evento"]
+      RT["PrismaTaskRepository"]
+      RO["PrismaOutboxRepository"]
+      SW["OutboxSweeper<br/>temporizador"]
+      WC["WorkerClient"]
+    end
+  end
+
+  subgraph WORKER["Worker · Python / FastAPI"]
+    EP["/events · /process · /reports<br/>token de servicio"]
+    PR["EventProcessor<br/>bloqueo, reintentos"]
+    HN["EVENT_HANDLERS<br/>notificación en log JSON"]
+    GR["generate_report"]
+  end
+
+  subgraph DB["PostgreSQL"]
+    TU[("users")]
+    TT[("tasks")]
+    TO[("outbox_events")]
+  end
+
+  SPA -->|"HTTPS · JSON · Bearer JWT"| MW
+  MW --> AC & TC & RC
+  AC --> UA
+  TC --> UE & UT
+  RC --> UR
+  UA --> RU --> TU
+  UE -->|"transacción"| UW
+  UW --> TT
+  UW --> TO
+  UE -.->|"aviso sin espera"| WC
+  UT --> RT --> TT
+  SW --> UO
+  UO --> RO --> TO
+  UO --> WC
+  UR --> WC
+  WC -->|"HTTP · Bearer WORKER_TOKEN"| EP
+  EP --> PR --> HN
+  EP --> GR
+  PR -->|"FOR UPDATE"| TO
+  GR -->|"SELECT"| TT
+  GR -->|"SELECT"| TO
+
+  classDef default fill:#ffffff,stroke:#4a5560,color:#17212a
+  style API fill:#f1f5f8,stroke:#1d5c84
+  style WORKER fill:#f3f7f2,stroke:#22663f
+  style DB fill:#f6f4ef,stroke:#8a5a00
+  style PRES fill:#ffffff,stroke:#aab5bd,stroke-dasharray:4
+  style APP fill:#ffffff,stroke:#aab5bd,stroke-dasharray:4
+  style INF fill:#ffffff,stroke:#aab5bd,stroke-dasharray:4

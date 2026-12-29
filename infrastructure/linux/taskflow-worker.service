@@ -1,0 +1,30 @@
+# /etc/systemd/system/taskflow-worker.service
+[Unit]
+Description=TaskFlow Worker
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=taskflow
+Group=taskflow
+WorkingDirectory=/srv/taskflow/worker
+EnvironmentFile=/etc/taskflow/worker.env
+ExecStart=/srv/taskflow/worker/.venv/bin/python -m app
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

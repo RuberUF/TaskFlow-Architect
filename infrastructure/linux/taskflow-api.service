@@ -1,0 +1,31 @@
+# /etc/systemd/system/taskflow-api.service
+[Unit]
+Description=TaskFlow API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=taskflow
+Group=taskflow
+WorkingDirectory=/srv/taskflow/api
+EnvironmentFile=/etc/taskflow/api.env
+ExecStartPre=/srv/taskflow/api/node_modules/.bin/prisma migrate deploy
+ExecStart=/usr/bin/node dist/server.js
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

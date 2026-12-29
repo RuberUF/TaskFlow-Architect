@@ -1,0 +1,39 @@
+%%{init: {"flowchart": {"wrappingWidth": 360}}}%%
+flowchart LR
+  subgraph CLIENT["Dispositivo del usuario"]
+    U["Usuario"] --> B["Navegador<br/>JWT en sessionStorage"]
+  end
+
+  NET(("Internet<br/>TLS"))
+
+  subgraph RENDER["Render · plan gratuito"]
+    subgraph PUBLIC["URL pública onrender.com"]
+      WEB["Static Site: taskflow-web<br/>dist/ de Vite en CDN"]
+      API["Web Service: taskflow-api<br/>Docker · Node.js · PORT dinámico<br/>/api/health"]
+      WRK["Web Service: taskflow-worker<br/>Docker · Python · PORT dinámico<br/>/health"]
+    end
+    subgraph PRIVATE["Red privada de la región"]
+      PG[("Render Postgres: taskflow-db<br/>ipAllowList vacía")]
+    end
+    EW["Variables de compilación<br/>VITE_API_URL (pública)"]
+    EA["Variables<br/>DATABASE_URL · JWT_SECRET · WORKER_TOKEN<br/>WORKER_URL · CORS_ORIGINS"]
+    EK["Variables<br/>DATABASE_URL · WORKER_TOKEN"]
+  end
+
+  B -->|"HTTPS"| NET
+  NET -->|"HTML, JS, CSS"| WEB
+  NET -->|"JSON · Bearer JWT · CORS"| API
+  API -->|"HTTPS por Internet a WORKER_URL<br/>Bearer WORKER_TOKEN<br/>/events · /process · /reports"| WRK
+  API -->|"TCP 5432"| PG
+  WRK -->|"TCP 5432"| PG
+  WEB -.- EW
+  API -.- EA
+  WRK -.- EK
+
+  classDef default fill:#ffffff,stroke:#4a5560,color:#17212a
+  classDef env fill:#fffdf5,stroke:#8a5a00,stroke-dasharray:3,color:#17212a
+  class EW,EA,EK env
+  style RENDER fill:#f1f5f8,stroke:#1d5c84
+  style PUBLIC fill:#ffffff,stroke:#aab5bd
+  style PRIVATE fill:#f6f4ef,stroke:#8a5a00
+  style CLIENT fill:#fafafa,stroke:#aab5bd

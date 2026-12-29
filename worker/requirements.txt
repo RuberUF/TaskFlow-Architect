@@ -1,0 +1,7 @@
+-c constraints.txt
+fastapi
+psycopg[binary]
+pydantic
+pydantic-settings
+SQLAlchemy
+uvicorn

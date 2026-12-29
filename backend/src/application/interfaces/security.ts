@@ -1,0 +1,13 @@
+export interface PasswordHasher {
+  hash(password: string): Promise<string>;
+  verify(password: string, hash: string): Promise<boolean>;
+}
+
+export interface TokenIssuer {
+  issue(userId: string): string;
+}
+
+export interface TokenVerifier {
+  /** Devuelve el id del usuario o lanza UnauthorizedError. */
+  verify(token: string): string;
+}

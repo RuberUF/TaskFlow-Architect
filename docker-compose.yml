@@ -1,0 +1,101 @@
+name: taskflow
+
+x-app: &app
+  restart: unless-stopped
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: taskflow
+      POSTGRES_DB: taskflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta ./scripts/setup.sh para crear .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --host 127.0.0.1 --username taskflow --dbname taskflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    <<: *app
+    build:
+      context: ./backend
+      network: ${BUILD_NETWORK:-default}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://taskflow:${POSTGRES_PASSWORD}@db:5432/taskflow
+      JWT_SECRET: ${JWT_SECRET:?Ejecuta ./scripts/setup.sh para crear .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-2h}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5173}
+      WORKER_URL: http://worker:8000
+      WORKER_TOKEN: ${WORKER_TOKEN:?Ejecuta ./scripts/setup.sh para crear .env}
+      OUTBOX_SWEEP_INTERVAL_MS: ${OUTBOX_SWEEP_INTERVAL_MS:-15000}
+      TRUST_PROXY_HOPS: 1
+      RUN_MIGRATIONS: "true"
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    networks: [web, data]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  worker:
+    <<: *app
+    build:
+      context: ./worker
+      network: ${BUILD_NETWORK:-default}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 8000
+      LOG_LEVEL: INFO
+      DATABASE_URL: postgresql://taskflow:${POSTGRES_PASSWORD}@db:5432/taskflow
+      WORKER_TOKEN: ${WORKER_TOKEN}
+    ports:
+      - "127.0.0.1:${WORKER_PORT:-8000}:8000"
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  web:
+    <<: *app
+    build:
+      context: ./frontend
+      network: ${BUILD_NETWORK:-default}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    networks: [web]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+networks:
+  web:
+  data:
+
+volumes:
+  postgres-data:

@@ -1,0 +1,12 @@
+# Copia este archivo a terraform.tfvars, que está excluido de Git.
+# No contiene secretos: sus valores se cargan directamente en Secrets Manager.
+region          = "eu-west-1"
+domain_name     = "tareas.example.com"
+certificate_arn = "arn:aws:acm:eu-west-1:123456789012:certificate/00000000-0000-0000-0000-000000000000"
+image_tag       = "sha-0000000"
+
+desired_count = {
+  web    = 0
+  api    = 0
+  worker = 0
+}
