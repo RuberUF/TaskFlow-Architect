@@ -4,9 +4,9 @@ La configuración está en [`render.yaml`](../render.yaml). Esta guía no se ha 
 
 | Servicio | Tipo | Carpeta |
 |---|---|---|
-| `taskflow-web` | Static Site | `frontend` |
-| `taskflow-api` | Web Service, Docker | `backend` |
-| `taskflow-worker` | Web Service, Docker | `worker` |
+| `taskflow-architect-web` | Static Site | `frontend` |
+| `taskflow-architect-api` | Web Service, Docker | `backend` |
+| `taskflow-architect-worker` | Web Service, Docker | `worker` |
 | `taskflow-db` | Render Postgres | |
 
 ## 1. Subir el proyecto a GitHub
@@ -27,9 +27,9 @@ git push -u origin main
 
 | Servicio | Variable | Valor |
 |---|---|---|
-| `taskflow-api` | `WORKER_URL` | `https://taskflow-worker.onrender.com` |
-| `taskflow-api` | `CORS_ORIGINS` | `https://taskflow-web.onrender.com` |
-| `taskflow-web` | `VITE_API_URL` | `https://taskflow-api.onrender.com` |
+| `taskflow-architect-api` | `WORKER_URL` | `https://taskflow-architect-worker.onrender.com` |
+| `taskflow-architect-api` | `CORS_ORIGINS` | `https://taskflow-architect-web.onrender.com` |
+| `taskflow-architect-web` | `VITE_API_URL` | `https://taskflow-architect-api.onrender.com` |
 
 4. Aplica el Blueprint. Render crea la base de datos y los tres servicios.
 5. Si un nombre ya estaba ocupado, Render añade un sufijo a la dirección. Compara cada URL real con la tabla, corrige la variable en **Environment** y vuelve a desplegar ese servicio. `VITE_API_URL` se incrusta al compilar, así que exige un nuevo despliegue del frontend.
@@ -60,15 +60,15 @@ La imagen del backend ejecuta `prisma migrate deploy` antes de arrancar. Se hace
 ## 4. Verificar el despliegue
 
 ```bash
-export API_URL=https://taskflow-api.onrender.com
-export WORKER_URL=https://taskflow-worker.onrender.com
-export WEB_URL=https://taskflow-web.onrender.com
+export API_URL=https://taskflow-architect-api.onrender.com
+export WORKER_URL=https://taskflow-architect-worker.onrender.com
+export WEB_URL=https://taskflow-architect-web.onrender.com
 
 ./scripts/health-check.sh    # espera hasta 90 s por servicio
 ./scripts/smoke-test.sh      # crea dos usuarios de prueba y recorre el flujo completo
 ```
 
-Después abre `WEB_URL`, regístrate, crea una tarea y complétala. En los registros de `taskflow-worker` debe aparecer `notificación simulada`.
+Después abre `WEB_URL`, regístrate, crea una tarea y complétala. En los registros de `taskflow-architect-worker` debe aparecer `notificación simulada`.
 
 | Síntoma | Causa probable |
 |---|---|

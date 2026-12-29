@@ -8,7 +8,7 @@ databases:
 
 services:
   - type: web
-    name: taskflow-api
+    name: taskflow-architect-api
     runtime: docker
     plan: free
     region: frankfurt
@@ -29,14 +29,14 @@ services:
         value: "1"
       - key: RUN_MIGRATIONS
         value: "true"
-      # URL públicas, por ejemplo https://taskflow-worker.onrender.com
+      # URL públicas, por ejemplo https://taskflow-architect-worker.onrender.com
       - key: WORKER_URL
         sync: false
       - key: CORS_ORIGINS
         sync: false
 
   - type: web
-    name: taskflow-worker
+    name: taskflow-architect-worker
     runtime: docker
     plan: free
     region: frankfurt
@@ -50,11 +50,11 @@ services:
       - key: WORKER_TOKEN
         fromService:
           type: web
-          name: taskflow-api
+          name: taskflow-architect-api
           envVarKey: WORKER_TOKEN
 
   - type: web
-    name: taskflow-web
+    name: taskflow-architect-web
     runtime: static
     rootDir: frontend
     buildCommand: npm ci && npm run build

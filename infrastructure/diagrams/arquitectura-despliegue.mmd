@@ -8,9 +8,9 @@ flowchart LR
 
   subgraph RENDER["Render · plan gratuito"]
     subgraph PUBLIC["URL pública onrender.com"]
-      WEB["Static Site: taskflow-web<br/>dist/ de Vite en CDN"]
-      API["Web Service: taskflow-api<br/>Docker · Node.js · PORT dinámico<br/>/api/health"]
-      WRK["Web Service: taskflow-worker<br/>Docker · Python · PORT dinámico<br/>/health"]
+      WEB["Static Site: taskflow-architect-web<br/>dist/ de Vite en CDN"]
+      API["Web Service: taskflow-architect-api<br/>Docker · Node.js · PORT dinámico<br/>/api/health"]
+      WRK["Web Service: taskflow-architect-worker<br/>Docker · Python · PORT dinámico<br/>/health"]
     end
     subgraph PRIVATE["Red privada de la región"]
       PG[("Render Postgres: taskflow-db<br/>ipAllowList vacía")]
